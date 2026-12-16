@@ -116,6 +116,9 @@ fi
     sudo sed --regexp-extended --in-place 's/^deb(.*)$/deb\1 contrib/g' /etc/apt/sources.list || exit 1
 ) || exit 1
 
+# Prefer HTTPS over HTTP to ensure middleware doesn't server old, cached metadata or packages.
+sudo sed -i -E 's#^(deb(-src)?[[:space:]]+)http://((deb\.debian\.org|security\.debian\.org)/)#\1https://\3#' /etc/apt/sources.list || exit 1
+
 sudo apt update || exit 1
 sudo apt full-upgrade || exit 1
 
