@@ -1,0 +1,51 @@
+#!/bin/bash
+
+# Sink names identified with `pactl list short sinks`.
+
+set -euxo pipefail
+
+STEREO_VOLUME="${STEREO_VOLUME:-100%}"
+MANAGED_SINKS="hdmi_delayed hdmi_mono_sum combined_sync"
+
+unload_modules_by_name() {
+  local mod_name="$1"
+  while read -r mod_id name _; do
+    if [[ "${name:-}" == "${mod_name}" ]]; then
+      pactl unload-module "${mod_id}" || true
+    fi
+  done < <(pactl list short modules)
+}
+
+cleanup_routing() {
+  unload_modules_by_name "module-combine-sink"
+  unload_modules_by_name "module-loopback"
+  unload_modules_by_name "module-remap-sink"
+
+  while read -r idx sink_name _; do
+    for managed in ${MANAGED_SINKS}; do
+      if [[ "${sink_name:-}" == "${managed}" ]]; then
+        unload_modules_by_name "module-null-sink"
+        break 2
+      fi
+    done
+  done < <(pactl list short sinks)
+}
+
+cleanup_routing
+
+HDMI_DEVICE="$(pactl list sinks short | awk '$2 ~ /hdmi-stereo/ {print $2; exit}')"
+[[ -n "${HDMI_DEVICE}" ]] || { echo "HDMI sink not found" >&2; exit 1; }
+
+pactl set-sink-volume "${HDMI_DEVICE}" "${STEREO_VOLUME}"
+pactl set-sink-mute "${HDMI_DEVICE}" 0
+pactl set-default-sink "${HDMI_DEVICE}"
+
+# Move any active streams back to HDMI stereo
+while read -r input_id _; do
+  [[ -n "${input_id:-}" ]] && pactl move-sink-input "${input_id}" "${HDMI_DEVICE}" || true
+done < <(pactl list short sink-inputs)
+
+echo "Mode: HDMI stereo (no Bluetooth)"
+pactl list short sinks
+
+echo "Test with \`play-left-right-test\` or \"https://www.youtube.com/watch?v=6TWJaFD6R2s\"" || exit 1
