@@ -10,4 +10,4 @@ then
   exit 0
 fi
 bluetoothctl connect "$MAC" >/dev/null 2>&1 || true
-"${HOME}/Media-PC/Desktop/Speakers Room And Bluetooth" || exit 1
+"${HOME}/Linux/Media-PC/Desktop/Speakers Room And Bluetooth" || exit 1
