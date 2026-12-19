@@ -1,0 +1,63 @@
+#!/bin/bash
+set -euo pipefail
+
+BT_DEVICE="${BT_DEVICE:-bluez_output.D8_45_A3_EE_07_96.1}"
+DELAY_MS="${DELAY_MS:-275}"
+MONO_VOLUME="${MONO_VOLUME:-50%}"
+
+unload_modules_by_name() {
+  local mod_name="$1"
+  # Only unload instances matching exact module name
+  while read -r mod_id name _; do
+    if [[ "${name:-}" == "${mod_name}" ]]; then
+      pactl unload-module "${mod_id}" || true
+    fi
+  done < <(pactl list short modules)
+}
+
+# Tear down previous virtual/combine routing cleanly (leave stream-restore intact)
+unload_modules_by_name "module-combine-sink"
+unload_modules_by_name "module-loopback"
+unload_modules_by_name "module-remap-sink"
+unload_modules_by_name "module-null-sink"
+
+HDMI_DEVICE="$(pactl list sinks short | awk '$2 ~ /hdmi-stereo/ {print $2; exit}')"
+[[ -n "${HDMI_DEVICE}" ]] || { echo "HDMI sink not found" >&2; exit 1; }
+
+# 1. Create a 2-channel mono-summed remap sink on top of HDMI, with headroom
+MOD_REMAP="$(pactl load-module module-remap-sink \
+  sink_name=hdmi_mono_remap \
+  sink_properties="device.description=HDMI_Mono_Remap" \
+  master="${HDMI_DEVICE}" \
+  channels=2 \
+  channel_map=front-left,front-right \
+  master_channel_map=mono,mono \
+  remix=no)"
+pactl set-sink-volume hdmi_mono_remap "${MONO_VOLUME}"
+pactl set-sink-mute hdmi_mono_remap 0
+
+# 2. Null sink used to buffer the HDMI branch for Bluetooth sync
+MOD_NULL="$(pactl load-module module-null-sink \
+  sink_name=hdmi_delayed \
+  sink_properties="device.description=Delayed_HDMI_Buffer")"
+
+# 3. Loopback delayed buffer into the mono-remapped HDMI sink
+MOD_LOOP="$(pactl load-module module-loopback \
+  source=hdmi_delayed.monitor \
+  sink=hdmi_mono_remap \
+  latency_msec="${DELAY_MS}" \
+  adjust_time=2)"
+
+# 4. Combine the delayed HDMI buffer and the Bluetooth speaker
+MOD_COMBINE="$(pactl load-module module-combine-sink \
+  sink_name=combined_sync \
+  sink_properties="device.description=Combined_Synced_Audio" \
+  slaves="hdmi_delayed,${BT_DEVICE}")"
+
+pactl set-default-sink combined_sync
+
+echo "Loaded module IDs: remap=${MOD_REMAP} null=${MOD_NULL} loopback=${MOD_LOOP} combine=${MOD_COMBINE}"
+echo "Sinks:"
+pactl list short sinks
+echo "Sink inputs:"
+pactl list short sink-inputs
