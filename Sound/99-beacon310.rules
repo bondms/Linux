@@ -1,0 +1,1 @@
+ACTION=="add", SUBSYSTEM=="input", ATTRS{name}=="*Beacon 310*", TAG+="systemd", ENV{SYSTEMD_USER_WANTS}+="beacon310-connect.service"

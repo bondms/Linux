@@ -79,4 +79,17 @@ crontab - << EOF || exit 1
 # 0 8 * * 3,4 "${HOME}/Linux/Scripts/podcast-sync.sh" > "${HOME}/RamDisk/podcast-sync.log" 2>&1
 EOF
 
+# Fix Roberts Beacon 320 Bluetooth speaker connection.
+if [[ ! -h /etc/udev/rules.d/99-beacon310.rules ]]
+then
+    sudo ln --symbolic --verbose -- "${HERE}/Sound/99-beacon310.rules" /etc/udev/rules.d/. || exit 1
+    sudo udevadm control --reload-rules || exit 1
+fi
+if [[ ! -h "${HOME}/.config/systemd/user/beacon310-connect.service" ]]
+then
+    mkdir --parents --verbose "${HOME}/.config/systemd/user/" || exit 1
+    sudo ln --symbolic --verbose -- "${HERE}/Sound/beacon310-connect.service" "${HOME}/.config/systemd/user/." || exit 1
+    systemctl --user daemon-reload || exit 1
+fi
+
 echo "*** SUCCESS ***"
