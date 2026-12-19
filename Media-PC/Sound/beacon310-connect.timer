@@ -1,0 +1,10 @@
+[Unit]
+Description=Poll Beacon 310 Bluetooth connection
+
+[Timer]
+OnBootSec=15s
+OnUnitActiveSec=15s
+AccuracySec=2s
+
+[Install]
+WantedBy=timers.target
