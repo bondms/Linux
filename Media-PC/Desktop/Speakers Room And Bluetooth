@@ -1,7 +1,5 @@
 #!/bin/bash
 
-# TODO: Trigger automatically with a udev rule when Bluetooth connects.
-
 # Sink names identified with `pactl list short sinks`.
 
 set -eux

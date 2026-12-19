@@ -4,7 +4,7 @@ After=bluetooth.target pipewire.service
 
 [Service]
 Type=oneshot
-ExecStart=%h/Backup/bin/connect-beacon.sh
+ExecStart=%h/Git/Linux/Sound/connect-beacon.sh
 
 [Install]
 WantedBy=default.target
