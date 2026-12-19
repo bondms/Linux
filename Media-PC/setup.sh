@@ -82,7 +82,7 @@ EOF
 # Fix Roberts Beacon 320 Bluetooth speaker connection.
 if [[ ! -h /etc/udev/rules.d/99-beacon310.rules ]]
 then
-    sudo ln --symbolic --verbose -- "${HERE}/Sound/99-beacon310.rules" /etc/udev/rules.d/. || exit 1
+    sudo ln --symbolic --verbose -- "${HERE}/../Sound/99-beacon310.rules" /etc/udev/rules.d/. || exit 1
     sudo udevadm control --reload-rules || exit 1
 fi
 if [[ ! -h "${HOME}/.config/systemd/user/beacon310-connect.service" ]]

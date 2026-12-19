@@ -1,0 +1,10 @@
+[Unit]
+Description=Connect Beacon 310 Bluetooth audio sink
+After=bluetooth.target pipewire.service
+
+[Service]
+Type=oneshot
+ExecStart=%h/Linux/Scripts/connect-beacon.sh
+
+[Install]
+WantedBy=default.target
