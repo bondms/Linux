@@ -4,7 +4,7 @@
 
 set -euxo pipefail
 
-MONO_VOLUME="${MONO_VOLUME:-50%}"
+MONO_VOLUME="${MONO_VOLUME:-75%}"
 MANAGED_SINKS="hdmi_delayed hdmi_mono_sum combined_sync"
 
 unload_modules_by_name() {

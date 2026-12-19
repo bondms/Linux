@@ -6,7 +6,7 @@ set -euxo pipefail
 
 BT_DEVICE="${BT_DEVICE:-bluez_output.D8_45_A3_EE_07_96.1}"
 DELAY_MS="${DELAY_MS:-275}"
-MONO_VOLUME="${MONO_VOLUME:-50%}"
+MONO_VOLUME="${MONO_VOLUME:-75%}"
 
 unload_modules_by_name() {
   local mod_name="$1"
